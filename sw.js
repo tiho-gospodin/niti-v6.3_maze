@@ -1,7 +1,7 @@
 /* Service worker «Нить». CACHE_VERSION меняет tools/bump-version.js.
    Важно: SW кэширует ТОЛЬКО файлы приложения. localStorage с записями пользователя он не трогает,
    поэтому обновление никогда не стирает прогресс. */
-const CACHE_VERSION = '6.3.2';
+const CACHE_VERSION = '6.3.3';
 const CACHE = 'nit-' + CACHE_VERSION;
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
 
