@@ -1395,7 +1395,7 @@
         Это приложение помогает бережно формировать <strong>новые, ранее отсутствующие нейронные связи</strong> — по чуть-чуть и безболезненно. Через маленькие безопасные пробы мозг учится слышать твоё «хочу» и говорить «нет» без паники.
       </div>
       <div class="card-soft mt-2" style="font-size: 12.5px; color: var(--muted);">
-        🔒 <strong>Полная приватность:</strong> мы не храним твои записи в облаке. Вся информация и весь твой прогресс хранятся исключительно у тебя на телефоне. Автору уходит только анонимная статистика (сколько времени и в каких разделах), без имени и без текстов записей; её можно отключить в «Приватности».
+        🔒 <strong>Полная приватность:</strong> мы не храним твои записи в облаке. Вся информация и весь твой прогресс хранятся исключительно у тебя на телефоне.
       </div>
       <button type="button" data-action="n-close-welcome" class="btn-primary mt-3" style="width: 100%; font-size: 14px;">
         Продолжить и войти в пространство →
@@ -2174,7 +2174,7 @@
        0. ВЕРСИЯ, КОНФИГ С СЕРВЕРА, ССЫЛКИ
        APP_VERSION меняется скриптом tools/bump-version.js (вместе с sw.js и version.json)
     ========================================================================= */
-    const APP_VERSION = '6.3.3';
+    const APP_VERSION = '6.3.4';
     const SCHEMA_VERSION = 4;           // версия структуры локальных данных (для миграций)
     const STORAGE_KEY = 'nit_merged_v1'; // ключ НЕ меняется: прогресс переживает любые обновления
     const API_BASE = 'api';              // относительный путь к серверу отзывов и конфигу
@@ -4175,8 +4175,7 @@
 
         // 5. ПРИВАТНОСТЬ
         html += '<section class="card-soft"><div style="font-size: 13px; font-weight: 700; margin-bottom: 4px;">🔒 Приватность (v' + APP_VERSION + ')</div>';
-        html += '<p class="muted-text" style="font-size: 12.5px;">Все твои записи и прогресс хранятся только на этом устройстве. На сервер уходит только отзыв, если ты его отправила. Приложение само подтягивает обновления и общие цифры, твои данные при этом не теряются. Ещё приложение отправляет автору анонимную статистику: сколько времени и в каких разделах проводят женщины (без имени и без текстов твоих записей). Её можно отключить.</p>';
-        html += '<label class="fact-row mt-2" style="cursor:pointer;"><input type="checkbox" data-action="n-toggle-stats" ' + (state.shareStats !== false ? 'checked' : '') + '><span>Делиться анонимной статистикой использования</span></label>';
+        html += '<p class="muted-text" style="font-size: 12.5px;">Все твои записи и прогресс хранятся только на этом устройстве. На сервер уходит только отзыв, если ты его отправила. Приложение само подтягивает обновления и общие цифры, твои данные при этом не теряются.</p>';
         html += '<div class="gap-row mt-2" style="flex-wrap:wrap;"><button type="button" class="btn-outline" data-action="n-open-welcome">🎬 Приветствие</button><button type="button" class="btn-outline" data-action="n-check-update">🔄 Проверить обновление</button><button type="button" class="btn-outline" data-action="n-ask-reset">Очистить данные</button></div>';
         html += '<div id="reset-confirm-box" class="hidden card mt-2" style="padding: 12px; border-color: var(--terracotta);"><div style="font-size: 13px; font-weight: 600;">Точно удалить все записи с телефона?</div><div class="gap-row mt-2"><button type="button" class="btn-primary" data-action="n-confirm-reset">Да, очистить</button><button type="button" class="btn-outline" data-action="n-cancel-reset">Отмена</button></div></div>';
         html += '</section>';
@@ -4845,7 +4844,6 @@
 
           /* --- Приватность / обновление / приветствие --- */
           case 'n-open-welcome': openWelcome(); break;
-          case 'n-toggle-stats': state.shareStats = !!actionEl.checked; saveState(); showToast(state.shareStats ? 'Анонимная статистика включена.' : 'Анонимная статистика отключена.'); break;
           case 'n-close-welcome':
             state.welcomeSeen = true; saveState();
             $id('welcome-yt-iframe').src = 'about:blank';
@@ -4948,31 +4946,6 @@
         if (t) aliceSparkle(e);
       }, { passive: true });
 
-      /* ===== Анонимная статистика использования (можно отключить в «Приватности») ===== */
-      var TEL = { sid: 's_' + Math.random().toString(36).slice(2, 10), last: Date.now() };
-      function currentBlock() {
-        try {
-          var el = document.elementFromPoint(window.innerWidth / 2, window.innerHeight * 0.45);
-          var c = el && el.closest('section, .theme-card, .card');
-          var hd = c && c.querySelector('h1, h2, h3');
-          return hd ? hd.textContent.replace(/\s+/g, ' ').trim().slice(0, 40) : '';
-        } catch (e) { return ''; }
-      }
-      function telemetryTick(force) {
-        var now = Date.now(), sec = Math.min(20, Math.round((now - TEL.last) / 1000));
-        TEL.last = now;
-        if (window.__camo || state.shareStats === false) return;
-        if (document.visibilityState !== 'visible' && !force) return;
-        try {
-          fetch(API_BASE + '/ping', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, keepalive: true,
-            body: JSON.stringify({ d: state.deviceId, s: TEL.sid, tab: activeTab, theme: state.theme, block: currentBlock(), v: APP_VERSION, sec: sec }) }).catch(function () {});
-        } catch (e) {}
-      }
-      setInterval(function () { telemetryTick(false); }, 15000);
-      setTimeout(function () { telemetryTick(false); }, 4000);
-      document.addEventListener('visibilitychange', function () {
-        if (document.visibilityState === 'hidden') telemetryTick(true); else TEL.last = Date.now();
-      });
 
       function openWelcome() {
         $id('welcome-yt-iframe').src = CFG.links.welcomeVideo;
