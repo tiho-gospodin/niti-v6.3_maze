@@ -1,0 +1,52 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Нить · терминал</title>
+<style>
+body{font:15px system-ui;max-width:820px;margin:0 auto;padding:16px;background:#faf7f5;color:#2b2326}h1{font-size:22px;margin:0 0 8px}h2{font-size:17px;margin:22px 0 6px}
+.c{background:#fff;border:1px solid #e7dcdc;border-radius:14px;padding:14px;margin:10px 0}
+button{padding:8px 14px;border-radius:10px;border:1px solid #c9a;background:#fff;cursor:pointer;margin-right:6px;font:inherit}
+button.ok{background:#3d8b6a;color:#fff;border:0}button.no{background:#b4495e;color:#fff;border:0}button.tab{border-radius:20px}button.tab.on{background:#2b2326;color:#fff}
+textarea,input{width:100%;box-sizing:border-box;padding:8px;border:1px solid #ccc;border-radius:8px;font:inherit}small{color:#777}.st{float:right;font-size:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.k{background:#fff;border:1px solid #e7dcdc;border-radius:14px;padding:12px}.k b{display:block;font-size:26px}.k span{font-size:12px;color:#777}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#3d8b6a;margin-right:6px;animation:p 1.6s infinite}@keyframes p{50%{opacity:.3}}
+.bar{display:flex;align-items:center;gap:8px;margin:5px 0;font-size:13px}.bar i{display:block;height:14px;border-radius:7px;background:#c06c84}.bar .n{flex:0 0 190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bar .v{white-space:nowrap;color:#555}
+</style>
+<h1>Нить · терминал автора</h1>
+<div><button class="tab on" id="t1" onclick="show('stats')">Статистика</button><button class="tab" id="t2" onclick="show('rev')">Отзывы и настройки</button></div>
+<div id="stats"></div><div id="rev" style="display:none"></div>
+<script>
+var T=sessionStorage.getItem('t')||prompt('Пароль админки');sessionStorage.setItem('t',T||'');
+var H={'X-Admin-Token':T,'Content-Type':'application/json'};
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function fmt(s){s=Math.round(s||0);if(s<60)return s+' с';var m=Math.floor(s/60);if(m<60)return m+' мин '+(s%60)+' с';return Math.floor(m/60)+' ч '+(m%60)+' мин'}
+function show(w){document.getElementById('stats').style.display=w=='stats'?'':'none';document.getElementById('rev').style.display=w=='rev'?'':'none';document.getElementById('t1').className='tab'+(w=='stats'?' on':'');document.getElementById('t2').className='tab'+(w=='rev'?' on':'')}
+function bars(list,total,names){if(!list.length)return'<small>Данных пока нет.</small>';var mx=Math.max.apply(null,list.map(function(x){return x.sec}))||1;
+ return list.map(function(x){var nm=names&&names[x.k]?names[x.k]:x.k;return'<div class="bar"><span class="n" title="'+esc(nm)+'">'+esc(nm)+'</span><i style="width:'+Math.max(3,Math.round(x.sec/mx*55))+'%"></i><span class="v">'+fmt(x.sec)+' · '+(total?Math.round(x.sec/total*100):0)+'%'+(x.users!=null?' · '+x.users+' чел.':'')+'</span></div>'}).join('')}
+var TABN={labyrinth:'Путь',map:'Карта',balance:'Баланс',boundaries:'Границы',atlas:'Атлас',kitchen:'Кухня',bridge:'Мост'};
+async function loadStats(){
+ var r=await fetch('api/admin/stats',{headers:H});if(r.status==401){sessionStorage.removeItem('t');document.getElementById('stats').textContent='Неверный пароль. Обнови страницу.';return}
+ var d=await r.json(),h='';
+ h+='<h2><span class="dot"></span>Сейчас</h2><div class="grid"><div class="k"><b>'+d.online+'</b><span>в приложении прямо сейчас</span></div><div class="k"><b>'+d.total+'</b><span>всего пользователей</span></div><div class="k"><b>'+d.dau+'</b><span>были сегодня</span></div><div class="k"><b>'+d.wau+'</b><span>за 7 дней</span></div><div class="k"><b>'+d.newToday+'</b><span>новых сегодня</span></div></div>';
+ h+='<h2>Время в приложении</h2><div class="grid"><div class="k"><b>'+fmt(d.avgSession)+'</b><span>среднее время одного захода</span></div><div class="k"><b>'+fmt(d.avgPerUser)+'</b><span>в среднем на человека за всё время</span></div><div class="k"><b>'+fmt(d.avgPerUserDay)+'</b><span>в среднем на человека в день</span></div><div class="k"><b>'+d.sessions+'</b><span>заходов всего</span></div></div>';
+ h+='<h2>Какие вкладки удерживают дольше всего</h2><div class="c">'+bars(d.tabs,d.tabsTotal,TABN)+'</div>';
+ h+='<h2>Какие блоки удерживают внимание</h2><div class="c">'+bars(d.blocks,d.blocksTotal)+'<small>Блок определяется по заголовку карточки в центре экрана, учитывается только время с открытым приложением.</small></div>';
+ h+='<h2>Темы оформления (интерфейс)</h2><div class="c">'+bars(d.themes,d.themesTotal)+'</div>';
+ h+='<h2>Версии приложения</h2><div class="c">'+d.versions.map(function(v){return'<div class="bar"><span class="n">v'+esc(v.k)+'</span><span class="v">'+v.n+' чел.</span></div>'}).join('')+'<small>Видно, кто уже получил обновление.</small></div>';
+ h+='<p><small>Обновляется каждые 10 секунд. Статистика анонимна: без имён, без текстов записей. Пользователь может отключить её в разделе «Приватность».</small></p>';
+ document.getElementById('stats').innerHTML=h}
+async function load(){
+ var r=await fetch('api/admin/state',{headers:H});if(!r.ok)return;
+ var d=await r.json();var h='<h2>Отзывы</h2>';
+ var L=d.reviews.slice().sort(function(a,b){return b.createdAt-a.createdAt});
+ if(!L.length)h+='<p>Пока нет отзывов.</p>';
+ L.forEach(function(v){h+='<div class=c><span class=st>'+({pending:'ждёт решения',approved:'опубликован',rejected:'отклонён'}[v.status])+'</span><b>'+'★'.repeat(v.rating)+'☆'.repeat(5-v.rating)+'</b> '+esc(v.name||'Аноним')+' <small>'+new Date(v.createdAt).toLocaleString('ru-RU')+' · v'+esc(v.version)+'</small><p style="white-space:pre-wrap">'+esc(v.text)+'</p>'
+ +(v.status!=='approved'?'<button class=ok onclick="act(\''+v.id+'\',\'approve\')">Опубликовать</button>':'')
+ +(v.status!=='rejected'?'<button class=no onclick="act(\''+v.id+'\',\'reject\')">Отказать</button>':'')
+ +'<button onclick="act(\''+v.id+'\',\'delete\')">Удалить</button></div>'});
+ h+='<h2>Цифры «сколько женщин прошли Лабиринт»</h2><div class=c><small>Приложение само добавляет по 2–5 в день к стартовой сумме. Здесь можно задать стартовую сумму и реальное число на конкретную дату.</small><p>Стартовая сумма на дату запуска<input id=base type=number min=0 value="'+(d.settings.stats.base||0)+'"></p><p>Дата запуска счётчика (ГГГГ-ММ-ДД)<input id=launch value="'+esc(d.settings.stats.launchDate)+'"></p><p>Реальные числа по дням, по строке: <code>ГГГГ-ММ-ДД: число</code><textarea id=ov rows=4>'+Object.entries(d.settings.stats.overrides||{}).map(function(e){return e[0]+': '+e[1]}).join('\n')+'</textarea></p></div>';
+ h+='<h2>Ссылки</h2><div class=c>'+['booking:Запись (календарь)','roman:Telegram Романа','circle:Тихий круг','about:О методе','welcomeVideo:Видео-приветствие (embed-ссылка)'].map(function(x){var p=x.split(':');return'<p>'+p[1]+'<input data-l='+p[0]+' value="'+esc(d.settings.links[p[0]]||'')+'"></p>'}).join('')+'</div><button class=ok onclick="save()">Сохранить настройки</button>';
+ document.getElementById('rev').innerHTML=h}
+async function act(id,a){await fetch('api/admin/review',{method:'POST',headers:H,body:JSON.stringify({id:id,action:a})});load()}
+async function save(){var ov={};document.getElementById('ov').value.split('\n').forEach(function(l){var m=l.match(/^\s*(\d{4}-\d{2}-\d{2})\s*:\s*(\d+)/);if(m)ov[m[1]]=+m[2]});
+ var links={};document.querySelectorAll('[data-l]').forEach(function(i){links[i.dataset.l]=i.value.trim()});
+ await fetch('api/admin/settings',{method:'POST',headers:H,body:JSON.stringify({stats:{base:+document.getElementById('base').value||0,launchDate:document.getElementById('launch').value,overrides:ov},links:links})});alert('Сохранено');load()}
+loadStats();load();setInterval(loadStats,10000);
+</script></html>

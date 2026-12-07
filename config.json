@@ -1,0 +1,15 @@
+{
+  "stats": {
+    "launchDate": "2026-12-03",
+    "base": 28,
+    "overrides": {}
+  },
+  "links": {
+    "booking": "https://calendar.google.com",
+    "roman": "",
+    "circle": "https://t.me/otziv_maze",
+    "about": "https://docs.google.com",
+    "welcomeVideo": "https://www.youtube.com/embed/jfKfPfyJRdk?rel=0"
+  },
+  "reviews": []
+}
